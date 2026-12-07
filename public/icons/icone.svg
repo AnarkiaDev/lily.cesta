@@ -1,6 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#2F6B4F"/>
-  <path d="M146 222c0-48 50-82 110-82s110 34 110 82" fill="none" stroke="#FFD43B" stroke-width="30" stroke-linecap="round"/>
-  <path d="M104 222h304l-34 166a24 24 0 0 1-24 20H162a24 24 0 0 1-24-20z" fill="#FFD43B"/>
-  <path d="M206 262v100M256 262v100M306 262v100" stroke="#2F6B4F" stroke-width="20" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Ícone do lily.cesta: o lírio da família Lily brotando de dentro da cesta.
+       Cores: verde de "peguei" e o amarelo da etiqueta de preço do app. -->
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f4232"/>
+      <stop offset="1" stop-color="#0c1d15"/>
+    </linearGradient>
+    <linearGradient id="petala" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4fbf6"/>
+      <stop offset="1" stop-color="#8fd6ad"/>
+    </linearGradient>
+    <linearGradient id="cesta" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD43B"/>
+      <stop offset="1" stop-color="#e8b21c"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#fundo)"/>
+  <rect x="3" y="3" width="250" height="250" rx="53" fill="none" stroke="#24493a" stroke-width="6"/>
+  <!-- lírio -->
+  <g transform="translate(-35 14) scale(1.2)">
+    <path d="M136 108 C116 92 100 70 96 44 C118 52 134 76 136 108 Z" fill="#4f9a72"/>
+    <path d="M136 108 C156 92 172 70 176 44 C154 52 138 76 136 108 Z" fill="#4f9a72"/>
+    <path d="M136 112 C112 110 86 96 72 74 C66 64 58 66 58 76 C58 88 70 96 84 100 C102 106 120 110 136 112 Z" fill="url(#petala)"/>
+    <path d="M136 112 C160 110 186 96 200 74 C206 64 214 66 214 76 C214 88 202 96 188 100 C170 106 152 110 136 112 Z" fill="url(#petala)"/>
+    <path d="M136 116 C116 98 114 68 136 40 C158 68 156 98 136 116 Z" fill="#f4fbf6"/>
+  </g>
+  <!-- corpo da cesta -->
+  <path d="M50 150 H206 L188 210 A12 12 0 0 1 176.5 219 H79.5 A12 12 0 0 1 68 210 Z" fill="url(#cesta)"/>
+  <rect x="44" y="144" width="168" height="16" rx="8" fill="#FFD43B"/>
+  <path d="M100 172 L104 204 M128 172 V204 M156 172 L152 204" stroke="#1f4232" stroke-width="9" stroke-linecap="round"/>
 </svg>
