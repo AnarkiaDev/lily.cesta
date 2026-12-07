@@ -5,6 +5,11 @@
 @font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url(/fonts/barlow-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 500; font-display: swap; src: url(/fonts/manrope-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 700; font-display: swap; src: url(/fonts/manrope-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Patrick Hand"; font-weight: 400; font-display: swap; src: url(/fonts/patrick-hand-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-display: swap; src: url(/fonts/cormorant-garamond-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 700; font-display: swap; src: url(/fonts/cormorant-garamond-latin-700-normal.woff2) format("woff2"); }
 
 :root {
   --piso: #E8EDE9;        /* fundo: piso de mercado */
@@ -18,6 +23,11 @@
   --etiqueta-tinta: #1D1A08;
   --perigo: #B23A30;
   --sombra: 0 1px 0 rgba(21, 35, 28, .08);
+  --check: var(--pego);            /* bolinha de "peguei" */
+  --check-tinta: #FFFFFF;          /* o ✓ dentro dela */
+  --placa-tinta: #FFFFFF;          /* texto em cima da cor do corredor */
+  --fundo-extra: none;             /* textura do fundo (papelaria) */
+  --tamanho: 1.0625rem;
 
   /* uma cor por corredor (texto branco por cima) */
   --c-hortifruti: #3B8248;
@@ -41,16 +51,68 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-tema="claro"]) {
-    --piso: #101814; --gondola: #18231E; --tinta: #E4ECE7; --tinta-2: #9DAEA5; --linha: #2B3933;
-    --pego: #5DB58A; --pego-tinta: #0B1A12; --perigo: #F08378; --sombra: none;
-    color-scheme: dark;
-  }
-}
-:root[data-tema="escuro"] {
+/* ======================================================================
+ * Temas. O JavaScript põe no <html>:
+ *   data-estilo = mercado | neobank | papelaria | executive
+ *   data-modo   = claro | escuro   (já resolvido a partir do celular)
+ * Mercado e NeoBank têm claro e escuro; Papelaria é só clara e
+ * Executive é só escuro.
+ * ====================================================================== */
+
+/* Mercado escuro */
+:root[data-modo="escuro"]:not([data-estilo]),
+:root[data-estilo="mercado"][data-modo="escuro"] {
   --piso: #101814; --gondola: #18231E; --tinta: #E4ECE7; --tinta-2: #9DAEA5; --linha: #2B3933;
-  --pego: #5DB58A; --pego-tinta: #0B1A12; --perigo: #F08378; --sombra: none;
+  --pego: #5DB58A; --pego-tinta: #0B1A12; --check-tinta: #0B1A12; --perigo: #F08378; --sombra: none;
+  color-scheme: dark;
+}
+
+/* NeoBank: limpo e moderno, roxo profundo e verde neon suave */
+:root[data-estilo="neobank"] {
+  --piso: #F3F3F6; --gondola: #FFFFFF; --tinta: #121216; --tinta-2: #63636E; --linha: #E6E6EC;
+  --pego: #5B21B6; --pego-tinta: #FFFFFF; --check: #2FE39A; --check-tinta: #0B3B25;
+  --etiqueta: #EEE8FD; --etiqueta-tinta: #4C1D95; --perigo: #C2362B;
+  --sombra: 0 1px 2px rgba(18, 18, 22, .05), 0 6px 18px rgba(18, 18, 22, .04);
+  --c-hortifruti: #22C55E; --c-padaria: #F59E0B; --c-acougue: #EF4444; --c-frios: #3B82F6;
+  --c-mercearia: #A16207; --c-matinais: #B45309; --c-bebidas: #8B5CF6; --c-congelados: #06B6D4;
+  --c-limpeza: #14B8A6; --c-higiene: #EC4899; --c-pet: #84CC16; --c-outros: #9CA3AF;
+  --corpo: "Manrope", system-ui, sans-serif; --placa: "Manrope", system-ui, sans-serif;
+  --raio: 16px; --tamanho: 1rem;
+  color-scheme: light;
+}
+:root[data-estilo="neobank"][data-modo="escuro"] {
+  --piso: #0E0E11; --gondola: #19191E; --tinta: #F3F3F6; --tinta-2: #9A9AA6; --linha: #2A2A31;
+  --pego: #8B5CF6; --pego-tinta: #FFFFFF; --check: #3EE89A; --check-tinta: #062615;
+  --etiqueta: #2A2140; --etiqueta-tinta: #C4B5FD; --perigo: #F08378; --sombra: none;
+  color-scheme: dark;
+}
+
+/* Papelaria: caderno de planejamento, marca-texto e letra de mão */
+:root[data-estilo="papelaria"] {
+  --piso: #F5ECD7; --gondola: #FBF5E6; --tinta: #4A3222; --tinta-2: #7D604A; --linha: #D3BD97;
+  --pego: #4A3222; --pego-tinta: #FBF5E6; --check: #9FE3D3; --check-tinta: #4A3222;
+  --etiqueta: #FFE66D; --etiqueta-tinta: #4A3222; --perigo: #B5452F; --sombra: none;
+  --placa-tinta: #4A3222;
+  --c-hortifruti: #B8EBC9; --c-padaria: #FFE58A; --c-acougue: #F9B9C6; --c-frios: #BFE3F5;
+  --c-mercearia: #FFD3A8; --c-matinais: #EBCFAE; --c-bebidas: #D9C7F2; --c-congelados: #A9E4E0;
+  --c-limpeza: #C8F0E8; --c-higiene: #F7C6E3; --c-pet: #DDEBB0; --c-outros: #E5DCCB;
+  --corpo: "Patrick Hand", "Comic Neue", cursive; --placa: "Patrick Hand", "Comic Neue", cursive;
+  --fundo-extra: radial-gradient(circle, #D9C6A2 1px, transparent 1.4px) 0 0 / 22px 22px;
+  --raio: 6px; --tamanho: 1.2rem;
+  color-scheme: light;
+}
+
+/* Executive: preto azulado, dourado e prata */
+:root[data-estilo="executive"] {
+  --piso: #0A0F1C; --gondola: #111A2C; --tinta: #F4EFE3; --tinta-2: #A7AFBF; --linha: #23304A;
+  --pego: #D4AF37; --pego-tinta: #0A0F1C; --check: #D4AF37; --check-tinta: #0A0F1C;
+  --etiqueta: #D4AF37; --etiqueta-tinta: #0A0F1C; --perigo: #E8806F; --sombra: none;
+  --placa-tinta: #0A0F1C;
+  --c-hortifruti: #D4AF37; --c-padaria: #C7CED8; --c-acougue: #B8925A; --c-frios: #C7CED8;
+  --c-mercearia: #D4AF37; --c-matinais: #B8925A; --c-bebidas: #C7CED8; --c-congelados: #D4AF37;
+  --c-limpeza: #C7CED8; --c-higiene: #B8925A; --c-pet: #D4AF37; --c-outros: #8A93A3;
+  --corpo: "Manrope", system-ui, sans-serif; --placa: "Cormorant Garamond", Georgia, serif;
+  --raio: 4px; --tamanho: 1rem;
   color-scheme: dark;
 }
 
@@ -59,9 +121,10 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--piso);
+  background: var(--fundo-extra), var(--piso);
+  background-attachment: fixed;
   color: var(--tinta);
-  font: 400 1.0625rem/1.45 var(--corpo);
+  font: 400 var(--tamanho)/1.45 var(--corpo);
   -webkit-tap-highlight-color: transparent;
 }
 [hidden] { display: none !important; }
@@ -96,7 +159,7 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 }
 .inicio-placas { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.75rem; }
 .inicio-placas span {
-  font: 700 1.05rem/1 var(--placa); color: #fff; background: var(--c);
+  font: 700 1.05rem/1 var(--placa); color: var(--placa-tinta); background: var(--c);
   padding: .45rem .7rem .4rem; border-radius: 4px;
 }
 .inicio-placas span:nth-child(odd) { transform: rotate(-1.5deg); }
@@ -154,7 +217,7 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
   width: fit-content; max-width: 100%;
   margin: 0 0 -.15rem; padding: .5rem .8rem .4rem;
   border-radius: 6px 6px 6px 0;
-  background: var(--c); color: #fff;
+  background: var(--c); color: var(--placa-tinta);
   font: 700 1.3rem/1 var(--placa);
   position: relative; z-index: 1;
 }
@@ -177,6 +240,7 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
   flex: none; width: 48px; height: 48px; display: grid; place-items: center;
   border: 0; background: none; padding: 0;
 }
+.marcar::before, .marcar::after { grid-area: 1 / 1; }
 .marcar::before {
   content: ""; width: 26px; height: 26px; border-radius: 50%;
   border: 2.5px solid var(--c, var(--pego)); background: transparent;
@@ -212,10 +276,11 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 .carrinho { --c: var(--tinta-2); margin-top: 2rem; }
 .carrinho .placa { background: none; color: var(--tinta-2); padding-left: 0; }
 .carrinho .itens { border-left-color: var(--linha); }
-.item.pego .marcar::before {
-  background: var(--pego); border-color: var(--pego);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-size: 18px; background-position: center; background-repeat: no-repeat;
+.item.pego .marcar::before { background: var(--check); border-color: var(--check); }
+.item.pego .marcar::after {
+  content: ""; width: 18px; height: 18px; background: var(--check-tinta);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .item.pego .item-nome { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--tinta-2); }
 .item.pego .item-qtd { color: var(--tinta-2); }
@@ -235,7 +300,7 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 /* o momento de "peguei": o item pula pro carrinho */
 @media (prefers-reduced-motion: no-preference) {
   .item.saindo { animation: pro-carrinho .28s cubic-bezier(.4, 0, .6, 1) forwards; }
-  .item.saindo .marcar::before { background: var(--pego); border-color: var(--pego); transform: scale(1.15); transition: transform .12s; }
+  .item.saindo .marcar::before { background: var(--check); border-color: var(--check); transform: scale(1.15); transition: transform .12s; }
   @keyframes pro-carrinho { to { opacity: 0; transform: translateX(18px); } }
   .item.chegou { animation: chegou .9s ease-out; }
   @keyframes chegou { from { background: color-mix(in srgb, var(--etiqueta) 45%, transparent); } }
@@ -314,7 +379,7 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
   font: 700 1rem/1 var(--placa);
   border: 2px solid var(--c); color: var(--tinta);
 }
-#opcoes-corredor input:checked + span { background: var(--c); color: #fff; }
+#opcoes-corredor input:checked + span { background: var(--c); color: var(--placa-tinta); }
 #opcoes-corredor input:focus-visible + span { outline: 3px solid var(--pego); outline-offset: 2px; }
 
 .campo-preco {
@@ -360,3 +425,109 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
   background: var(--tinta); color: var(--piso); font-weight: 500;
 }
 .aviso button { border: 0; background: none; color: var(--etiqueta); font-weight: 600; padding: .3rem .4rem; }
+
+/* ---------- escolher o tema (em Ajustes) ---------- */
+.estilos { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.estilos legend { font-weight: 600; font-size: .95rem; margin-bottom: .5rem; }
+.estilo { position: relative; display: grid; gap: .35rem; padding: .7rem; border: 2px solid var(--linha); border-radius: 12px; background: var(--gondola); cursor: pointer; }
+.estilo input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.estilo:has(input:checked) { border-color: var(--pego); }
+.estilo:has(input:focus-visible) { outline: 3px solid var(--pego); outline-offset: 2px; }
+.estilo b { font-weight: 600; line-height: 1.2; }
+.estilo small { color: var(--tinta-2); font-size: .82rem; line-height: 1.25; }
+.amostra { display: flex; height: 34px; border-radius: 7px; overflow: hidden; border: 1px solid rgba(0, 0, 0, .08); }
+.amostra i { flex: 1; }
+.amostra i:first-child { flex: 2.2; }
+.modo-nota { margin: 0; font-size: .9rem; color: var(--tinta-2); }
+
+/* ======================================================================
+ * Ajustes de forma de cada tema (além das cores)
+ * ====================================================================== */
+
+/* NeoBank: cartões brancos, títulos simples com uma bolinha de cor */
+[data-estilo="neobank"] .topo h1 { font-weight: 700; font-size: 1.75rem; letter-spacing: -.02em; }
+[data-estilo="neobank"] .placa {
+  background: none; color: var(--tinta); padding: 0 0 .5rem .1rem; margin: 0;
+  font-size: 1rem; align-items: center;
+}
+[data-estilo="neobank"] .placa::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: var(--c); }
+[data-estilo="neobank"] .placa small { color: var(--tinta-2); opacity: 1; font-weight: 500; }
+[data-estilo="neobank"] .itens { border-left: 0; border-radius: var(--raio); overflow: hidden; }
+[data-estilo="neobank"] .item { border-top-color: var(--linha); padding-left: .4rem; }
+[data-estilo="neobank"] .marcar::before { border-color: var(--linha); border-width: 2px; }
+[data-estilo="neobank"] .item-qtd { color: var(--pego); }
+[data-estilo="neobank"] .etiqueta { clip-path: none; border-radius: 8px; padding: .3rem .55rem; font: 700 .9rem/1.05 var(--corpo); }
+[data-estilo="neobank"] .etiqueta small { font-weight: 500; }
+[data-estilo="neobank"] .carrinho .placa::before { background: var(--tinta-2); }
+[data-estilo="neobank"] .vazia h2, [data-estilo="neobank"] .folha h2, [data-estilo="neobank"] .inicio-titulo { letter-spacing: -.03em; }
+[data-estilo="neobank"] .inicio-placas span {
+  border-radius: 999px; padding: .45rem .8rem; font-size: .9rem; transform: none;
+  background: color-mix(in srgb, var(--c) 18%, var(--gondola)); color: var(--tinta);
+}
+[data-estilo="neobank"] .add { border-width: 1.5px; box-shadow: 0 10px 30px rgba(91, 33, 182, .12); }
+[data-estilo="neobank"][data-modo="escuro"] .add { box-shadow: none; }
+
+/* Papelaria: folha de caderno, marca-texto torto, tudo pontilhado */
+[data-estilo="papelaria"] .topo { background: var(--fundo-extra), var(--piso); background-attachment: fixed; }
+[data-estilo="papelaria"] .topo h1 { font-weight: 400; font-size: 2.4rem; }
+[data-estilo="papelaria"] .placa {
+  font-weight: 400; font-size: 1.45rem; padding: .15rem .6rem .1rem;
+  border-radius: 3px 10px 4px 12px; transform: rotate(-1.2deg); margin-bottom: .35rem;
+}
+[data-estilo="papelaria"] .corredor:nth-child(even) .placa { transform: rotate(.8deg); }
+[data-estilo="papelaria"] .placa small { font-size: 1.05rem; }
+[data-estilo="papelaria"] .itens {
+  border: 2px dashed var(--linha); border-radius: var(--raio);
+}
+[data-estilo="papelaria"] .item { border-top: 1.5px dashed var(--linha); }
+[data-estilo="papelaria"] .marcar::before { border-color: var(--tinta-2); border-radius: 5px; transform: rotate(-3deg); }
+[data-estilo="papelaria"] .item-qtd { color: var(--tinta); background: var(--c); padding: 0 .3em; border-radius: 3px; }
+[data-estilo="papelaria"] .item.pego .item-qtd { background: none; }
+[data-estilo="papelaria"] .item-nome { font-weight: 400; }
+[data-estilo="papelaria"] .item.pego .item-nome { text-decoration-thickness: 2px; text-decoration-color: var(--tinta-2); }
+[data-estilo="papelaria"] .carrinho .placa { background: none; }
+[data-estilo="papelaria"] .carrinho .itens { border-left: 2px dashed var(--linha); }
+[data-estilo="papelaria"] .etiqueta { font-weight: 400; font-size: 1.15rem; transform: rotate(2deg); }
+[data-estilo="papelaria"] .botao, [data-estilo="papelaria"] .folha h2, [data-estilo="papelaria"] .vazia h2,
+[data-estilo="papelaria"] .terminar-total, [data-estilo="papelaria"] .inicio-titulo, [data-estilo="papelaria"] .campo-preco,
+[data-estilo="papelaria"] .gastos li b, [data-estilo="papelaria"] .folha h3 { font-weight: 400; }
+[data-estilo="papelaria"] .botao { border-radius: 10px 14px 10px 16px; }
+[data-estilo="papelaria"] .botao-borda, [data-estilo="papelaria"] .botao-perigo { border-style: dashed; }
+[data-estilo="papelaria"] .add { border-style: dashed; border-radius: 14px; box-shadow: none; background: var(--gondola); }
+[data-estilo="papelaria"] .add-botao { border-radius: 10px; }
+[data-estilo="papelaria"] .sugestao { border-style: dashed; }
+[data-estilo="papelaria"] .sugestao::before { border-radius: 50%; }
+[data-estilo="papelaria"] .inicio-form input, [data-estilo="papelaria"] .linha-campos input { border-style: dashed; }
+[data-estilo="papelaria"] .folha { background: var(--fundo-extra), var(--piso); }
+[data-estilo="papelaria"] #opcoes-corredor span { font-weight: 400; font-size: 1.15rem; border-style: dashed; border-color: var(--tinta-2); }
+[data-estilo="papelaria"] .barra { background: linear-gradient(to bottom, transparent, var(--piso) 1.5rem); }
+[data-estilo="papelaria"] .estilo { border-style: dashed; }
+[data-estilo="papelaria"] .membros li, [data-estilo="papelaria"] .gastos li { border-bottom-style: dashed; }
+
+/* Executive: placas em letra serifada dourada, linhas finas */
+[data-estilo="executive"] .topo h1 { font-weight: 700; font-size: 2.3rem; letter-spacing: .01em; }
+[data-estilo="executive"] .placa {
+  background: none; color: var(--c); padding: 0 0 .35rem; margin: 0 0 .1rem;
+  font-size: 1.45rem; letter-spacing: .02em; border-radius: 0;
+}
+[data-estilo="executive"] .placa small { font: 500 .8rem/1 var(--corpo); color: var(--tinta-2); opacity: 1; letter-spacing: .08em; }
+[data-estilo="executive"] .itens { border-left: 0; border-top: 1px solid var(--c); border-radius: 0; background: transparent; }
+[data-estilo="executive"] .item { border-top-color: var(--linha); padding-left: 0; }
+[data-estilo="executive"] .marcar::before { border-width: 1.5px; }
+[data-estilo="executive"] .item-nome { font-weight: 500; }
+[data-estilo="executive"] .etiqueta {
+  clip-path: none; border-radius: 2px; padding: .3rem .55rem;
+  background: linear-gradient(135deg, #F3DA86, #D4AF37 55%, #A8862A);
+  font: 700 1.1rem/1 var(--placa);
+}
+[data-estilo="executive"] .etiqueta-vazia { background: none; color: var(--tinta-2); box-shadow: inset 0 0 0 1px var(--linha); font: 500 .8rem/1 var(--corpo); }
+[data-estilo="executive"] .carrinho .placa { color: var(--tinta-2); }
+[data-estilo="executive"] .carrinho .itens { border-top-color: var(--linha); }
+[data-estilo="executive"] .botao { border-radius: 4px; letter-spacing: .03em; }
+[data-estilo="executive"] .botao-cheio { background: linear-gradient(135deg, #F3DA86, #D4AF37 55%, #A8862A); }
+[data-estilo="executive"] .add { border-radius: 6px; border-width: 1px; box-shadow: none; }
+[data-estilo="executive"] .add-botao { border-radius: 4px; background: linear-gradient(135deg, #F3DA86, #D4AF37 55%, #A8862A); }
+[data-estilo="executive"] .campo-preco { background: linear-gradient(135deg, #F3DA86, #D4AF37 55%, #A8862A); border-radius: 2px; }
+[data-estilo="executive"] .inicio-placas span { background: none; color: var(--c); border: 1px solid var(--c); border-radius: 2px; transform: none; }
+[data-estilo="executive"] .folha { border-top: 1px solid var(--pego); }
+[data-estilo="executive"] #opcoes-corredor span { border-width: 1px; border-radius: 2px; }

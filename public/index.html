@@ -11,6 +11,18 @@
   <link rel="icon" href="/icons/icone.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icone-180.png">
   <link rel="preload" href="/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Põe o tema antes de desenhar a página, pra não piscar a cor errada.
+    try {
+      var c = JSON.parse(localStorage.getItem("lily.cesta")) || {};
+      var estilo = c.estilo || "mercado", modo = c.tema || "sistema";
+      if (estilo === "papelaria") modo = "claro";
+      else if (estilo === "executive") modo = "escuro";
+      else if (modo === "sistema") modo = matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+      document.documentElement.dataset.estilo = estilo;
+      document.documentElement.dataset.modo = modo;
+    } catch (e) {}
+  </script>
   <link rel="stylesheet" href="/app.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -160,12 +172,28 @@
     <div id="gastos"></div>
 
     <h2>Ajustes</h2>
-    <fieldset class="tema">
-      <legend>Aparência</legend>
-      <label><input type="radio" name="tema" value="sistema"> Igual ao celular</label>
-      <label><input type="radio" name="tema" value="claro"> Clara</label>
-      <label><input type="radio" name="tema" value="escuro"> Escura</label>
+    <fieldset class="estilos">
+      <legend>Tema</legend>
+      <label class="estilo"><input type="radio" name="estilo" value="mercado">
+        <span class="amostra" aria-hidden="true"><i style="background:#E8EDE9"></i><i style="background:#3B8248"></i><i style="background:#2F6FB5"></i><i style="background:#FFD43B"></i></span>
+        <b>Mercado</b><small>Placas de corredor coloridas</small></label>
+      <label class="estilo"><input type="radio" name="estilo" value="neobank">
+        <span class="amostra" aria-hidden="true"><i style="background:#F3F3F6"></i><i style="background:#5B21B6"></i><i style="background:#2FE39A"></i><i style="background:#121216"></i></span>
+        <b>NeoBank</b><small>Limpo e moderno, roxo e verde</small></label>
+      <label class="estilo"><input type="radio" name="estilo" value="papelaria">
+        <span class="amostra" aria-hidden="true"><i style="background:#F5ECD7"></i><i style="background:#FFE58A"></i><i style="background:#F9B9C6"></i><i style="background:#A9E4E0"></i></span>
+        <b>Papelaria</b><small>Caderno, marca-texto e letra de mão</small></label>
+      <label class="estilo"><input type="radio" name="estilo" value="executive">
+        <span class="amostra" aria-hidden="true"><i style="background:#0A0F1C"></i><i style="background:#D4AF37"></i><i style="background:#C7CED8"></i><i style="background:#111A2C"></i></span>
+        <b>Executive</b><small>Escuro, dourado e prata</small></label>
     </fieldset>
+    <fieldset class="tema" id="campo-modo">
+      <legend>Claro ou escuro</legend>
+      <label><input type="radio" name="tema" value="sistema"> Igual ao celular</label>
+      <label><input type="radio" name="tema" value="claro"> Claro</label>
+      <label><input type="radio" name="tema" value="escuro"> Escuro</label>
+    </fieldset>
+    <p class="modo-nota" id="modo-nota" hidden></p>
     <p class="folha-nota" id="ajustes-quem"></p>
     <button class="botao botao-perigo" type="button" id="btn-sair">Sair desta lista</button>
     <form method="dialog" class="folha-fechar"><button class="botao botao-texto">Fechar</button></form>

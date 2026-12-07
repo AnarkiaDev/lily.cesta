@@ -24,7 +24,7 @@ const mesAno = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric"
 let E = carregar();
 
 function vazio() {
-  return { conta: null, nomeLista: "", convite: "", membros: [], cursor: 0, linhas: {}, pendentes: [], tema: "sistema" };
+  return { conta: null, nomeLista: "", convite: "", membros: [], cursor: 0, linhas: {}, pendentes: [], tema: "sistema", estilo: "mercado" };
 }
 
 function carregar() {
@@ -146,7 +146,7 @@ function mostrarStatus(estado) {
 
 function perdeuAcesso(msg) {
   const nome = E.conta?.nome;
-  E = { ...vazio(), tema: E.tema };
+  E = { ...vazio(), tema: E.tema, estilo: E.estilo };
   salvar();
   iniciar();
   mostrarErroInicio(`${msg} Peça um link novo pra quem está na lista, ou crie uma lista sua.`);
@@ -319,12 +319,21 @@ function desenharSugestoes() {
   ).join("");
 }
 
+// Papelaria só existe clara e Executive só escuro; os outros seguem a escolha.
+const MODO_FIXO = { papelaria: "claro", executive: "escuro" };
+
+function modoAtual() {
+  if (MODO_FIXO[E.estilo]) return MODO_FIXO[E.estilo];
+  if (E.tema === "claro" || E.tema === "escuro") return E.tema;
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+}
+
 function aplicarTema() {
-  const t = E.tema;
-  if (t === "claro" || t === "escuro") document.documentElement.dataset.tema = t;
-  else delete document.documentElement.dataset.tema;
-  const escuro = t === "escuro" || (t !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => (m.content = escuro ? "#101814" : "#E8EDE9"));
+  const raiz = document.documentElement;
+  raiz.dataset.estilo = E.estilo || "mercado";
+  raiz.dataset.modo = modoAtual();
+  const fundo = getComputedStyle(raiz).getPropertyValue("--piso").trim();
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => (m.content = fundo));
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", aplicarTema);
 
@@ -559,6 +568,8 @@ $("#btn-menu").addEventListener("click", () => {
       }).join("")}</ul>`
     : `<p class="folha-nota">Quando terminar uma compra e anotar quanto deu no caixa, o total do mês aparece aqui.</p>`;
   document.querySelectorAll('input[name="tema"]').forEach((r) => (r.checked = r.value === E.tema));
+  document.querySelectorAll('input[name="estilo"]').forEach((r) => (r.checked = r.value === (E.estilo || "mercado")));
+  mostrarCampoModo();
   $("#ajustes-quem").textContent = `Você está na lista "${E.nomeLista}" como ${E.conta.nome}.`;
   $("#dlg-ajustes").showModal();
 });
@@ -567,11 +578,23 @@ document.querySelectorAll('input[name="tema"]').forEach((r) => r.addEventListene
   salvar();
   aplicarTema();
 }));
+document.querySelectorAll('input[name="estilo"]').forEach((r) => r.addEventListener("change", () => {
+  E.estilo = r.value;
+  salvar();
+  aplicarTema();
+  mostrarCampoModo();
+}));
+function mostrarCampoModo() {
+  const fixo = MODO_FIXO[E.estilo];
+  $("#campo-modo").hidden = !!fixo;
+  $("#modo-nota").hidden = !fixo;
+  $("#modo-nota").textContent = fixo === "claro" ? "A Papelaria é sempre clara, como uma folha de caderno." : fixo === "escuro" ? "O Executive é sempre escuro." : "";
+}
 $("#btn-sair").addEventListener("click", async () => {
   if (!confirm("Sair desta lista? Ela some deste celular. Pra voltar, você vai precisar de um link de alguém da lista.")) return;
   try { await api(`membros/${encodeURIComponent(E.conta.membroId)}`, null, "DELETE"); } catch { /* sem internet: sai só daqui */ }
   $("#dlg-ajustes").close();
-  E = { ...vazio(), tema: E.tema };
+  E = { ...vazio(), tema: E.tema, estilo: E.estilo };
   salvar();
   iniciar();
 });
@@ -599,7 +622,7 @@ async function comecarConta(caminho, corpo, botao) {
   mostrarErroInicio("");
   try {
     const r = await api(caminho, corpo);
-    E = { ...vazio(), tema: E.tema, conta: { listaId: r.listaId, membroId: r.membroId, token: r.token, nome: corpo.nome.trim() }, nomeLista: r.nomeLista, convite: r.convite || "" };
+    E = { ...vazio(), tema: E.tema, estilo: E.estilo, conta: { listaId: r.listaId, membroId: r.membroId, token: r.token, nome: corpo.nome.trim() }, nomeLista: r.nomeLista, convite: r.convite || "" };
     salvar();
     history.replaceState(null, "", location.pathname);
     iniciar();
@@ -633,7 +656,7 @@ function iniciar() {
     if (conv.listaId === E.conta.listaId) {
       history.replaceState(null, "", location.pathname);
     } else if (confirm(`Você abriu o convite de outra lista. Sair da lista "${E.nomeLista}" deste celular e entrar na nova?`)) {
-      E = { ...vazio(), tema: E.tema };
+      E = { ...vazio(), tema: E.tema, estilo: E.estilo };
       salvar();
     } else {
       history.replaceState(null, "", location.pathname);

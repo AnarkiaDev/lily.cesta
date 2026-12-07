@@ -1,11 +1,13 @@
 // Guarda o app no celular pra abrir sem internet.
 // Ao mudar qualquer arquivo do app, aumente a VERSAO pra todo mundo receber a novidade.
-const VERSAO = "cesta-2";
+const VERSAO = "cesta-3";
 const ARQUIVOS = [
   "/", "/app.css", "/app.js", "/corredores.js", "/vendor/qrcode.js", "/manifest.webmanifest",
   "/icons/icone.svg", "/icons/icone-192.png",
   "/fonts/barlow-latin-400-normal.woff2", "/fonts/barlow-latin-500-normal.woff2", "/fonts/barlow-latin-600-normal.woff2",
   "/fonts/barlow-condensed-latin-600-normal.woff2", "/fonts/barlow-condensed-latin-700-normal.woff2",
+  "/fonts/manrope-latin-500-normal.woff2", "/fonts/manrope-latin-700-normal.woff2", "/fonts/patrick-hand-latin-400-normal.woff2",
+  "/fonts/cormorant-garamond-latin-600-normal.woff2", "/fonts/cormorant-garamond-latin-700-normal.woff2",
 ];
 
 self.addEventListener("install", (ev) => {
