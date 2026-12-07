@@ -1,0 +1,39 @@
+# lily.cesta
+
+A lista de compras da casa, compartilhada com a família. Quem está em casa anota, quem está no mercado já vê, mesmo sem sinal.
+
+Faz parte do ecossistema Lily: https://lily-ecosystem.pages.dev
+
+## O que faz
+
+- **Separa por corredor sozinho.** Escreva `2 leite`, `arroz 5kg` ou `1,5 kg de carne moída` e cada item vai pro corredor certo. Se você mudar o corredor de um item, o app lembra da próxima vez.
+- **Funciona sem internet.** A lista fica guardada no celular. As mudanças esperam numa fila e vão sozinhas quando o sinal volta.
+- **Compartilha sem conta.** "Chamar a família" mostra um link e um QR code. Quem abrir entra na lista, sem e-mail nem senha. Dá pra tirar alguém e gerar um link novo.
+- **Lembra o preço.** Anote quanto pagou e, na próxima compra, o preço aparece numa etiqueta ao lado do item.
+- **Guarda o gasto do mês.** "Terminei a compra" limpa o carrinho e guarda quanto deu no caixa.
+- **Instala como app** pela tela inicial (PWA). Tema claro e escuro.
+
+## Como é feito
+
+- `public/`: o app, em HTML, CSS e JavaScript puros, sem etapa de build. Fontes Barlow (OFL) e [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) vêm junto, pra funcionar offline.
+- `functions/api/`: a API, uma Cloudflare Pages Function.
+- `schema.sql`: o banco (Cloudflare D1).
+
+Cada mudança no banco recebe um número crescente. Cada celular manda a sua fila e pergunta "o que mudou depois do número X?". Quando duas pessoas mexem no mesmo item, vale a mudança mais recente. O servidor guarda só o hash do token de cada pessoa.
+
+## Rodar no PC
+
+```sh
+npx wrangler d1 execute lily-cesta --local --file schema.sql
+npx wrangler pages dev --port 8788
+```
+
+Depois abra http://127.0.0.1:8788.
+
+## Publicar no Cloudflare
+
+1. Crie o banco: `npx wrangler d1 create lily-cesta` e ponha o `database_id` no `wrangler.toml`.
+2. Crie as tabelas: `npx wrangler d1 execute lily-cesta --remote --file schema.sql`.
+3. No Cloudflare Pages, ligue o projeto a este repositório (sem comando de build, pasta `public`).
+
+Autor: Anarkia

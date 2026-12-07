@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>lily.cesta</title>
+  <meta name="description" content="A lista de compras da casa, compartilhada com a família. Funciona sem internet no mercado.">
+  <meta name="theme-color" content="#E8EDE9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101814" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icone-180.png">
+  <link rel="preload" href="/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+
+<!-- Primeira vez: criar a lista ou entrar pelo convite -->
+<section id="tela-inicio" class="inicio" hidden>
+  <div class="inicio-placas" aria-hidden="true">
+    <span style="--c: var(--c-hortifruti)">Hortifruti</span>
+    <span style="--c: var(--c-padaria)">Padaria</span>
+    <span style="--c: var(--c-frios)">Frios e laticínios</span>
+    <span style="--c: var(--c-limpeza)">Limpeza</span>
+  </div>
+  <h1 class="inicio-titulo">lily.cesta</h1>
+
+  <form id="form-criar" class="inicio-form">
+    <p class="inicio-texto">A lista de compras da casa. Quem está em casa anota, quem está no mercado já vê, mesmo sem sinal.</p>
+    <label>Seu nome
+      <input name="nome" autocomplete="given-name" maxlength="40" required placeholder="Como a família te chama">
+    </label>
+    <label>Nome da lista
+      <input name="nomeLista" maxlength="40" placeholder="Casa" value="Casa">
+    </label>
+    <button class="botao botao-cheio" type="submit">Criar a lista</button>
+    <p class="inicio-nota">Pra entrar na lista de alguém, abra o link ou o QR code que essa pessoa te mandou.</p>
+  </form>
+
+  <form id="form-entrar" class="inicio-form" hidden>
+    <p class="inicio-texto">Você foi chamado pra lista de compras da família. Diga seu nome pra entrar.</p>
+    <label>Seu nome
+      <input name="nome" autocomplete="given-name" maxlength="40" required placeholder="Como a família te chama">
+    </label>
+    <button class="botao botao-cheio" type="submit">Entrar na lista</button>
+    <button class="botao botao-texto" type="button" id="btn-criar-propria">Criar uma lista minha</button>
+  </form>
+
+  <p id="inicio-erro" class="inicio-erro" role="alert" hidden></p>
+</section>
+
+<!-- O app -->
+<div id="tela-app" class="app" hidden>
+  <header class="topo">
+    <div class="topo-titulo">
+      <h1 id="nome-lista">Casa</h1>
+      <button id="status" class="status" type="button" data-estado="ok">
+        <span class="status-ponto" aria-hidden="true"></span><span id="status-texto">Em dia</span>
+      </button>
+    </div>
+    <button id="btn-familia" class="botao botao-borda" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg>
+      <span>Chamar a família</span>
+    </button>
+    <button id="btn-menu" class="botao-icone" type="button" aria-label="Ajustes e gastos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+    </button>
+  </header>
+
+  <main id="lista" class="lista" aria-live="polite"></main>
+
+  <footer class="barra">
+    <div id="sugestoes" class="sugestoes" aria-label="Sugestões"></div>
+    <form id="form-add" class="add" autocomplete="off">
+      <label class="sr" for="entrada">O que está faltando?</label>
+      <input id="entrada" name="entrada" placeholder="O que está faltando? Ex.: 2 leite" enterkeyhint="done" maxlength="60" autocapitalize="sentences">
+      <button class="add-botao" type="submit" aria-label="Pôr na lista">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </form>
+  </footer>
+</div>
+
+<!-- Editar item -->
+<dialog id="dlg-item" class="folha">
+  <form method="dialog" id="form-item">
+    <h2>Editar item</h2>
+    <div class="linha-campos">
+      <label class="campo-nome">Item <input name="nome" maxlength="60" required></label>
+      <label class="campo-qtd">Quantidade <input name="qtd" maxlength="16" placeholder="1"></label>
+    </div>
+    <fieldset class="escolha-corredor">
+      <legend>Corredor</legend>
+      <div id="opcoes-corredor"></div>
+    </fieldset>
+    <div class="folha-acoes">
+      <button class="botao botao-perigo" type="button" id="btn-apagar">Tirar da lista</button>
+      <button class="botao botao-cheio" value="guardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Preço pago -->
+<dialog id="dlg-preco" class="folha">
+  <form method="dialog" id="form-preco">
+    <h2 id="preco-titulo">Quanto custou?</h2>
+    <p class="folha-nota">Na próxima vez esse preço aparece do lado do item.</p>
+    <label class="campo-preco">
+      <span aria-hidden="true">R$</span>
+      <input name="preco" inputmode="decimal" placeholder="0,00" aria-label="Preço em reais">
+    </label>
+    <div class="folha-acoes">
+      <button class="botao botao-texto" value="cancelar" formnovalidate>Agora não</button>
+      <button class="botao botao-cheio" value="guardar">Guardar preço</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Terminei a compra -->
+<dialog id="dlg-terminar" class="folha">
+  <form method="dialog" id="form-terminar">
+    <h2>Terminei a compra</h2>
+    <p class="folha-nota" id="terminar-nota"></p>
+    <label class="campo-preco">
+      <span aria-hidden="true">R$</span>
+      <input name="total" inputmode="decimal" placeholder="0,00" aria-label="Quanto deu no caixa, em reais">
+    </label>
+    <p class="folha-dica">Quanto deu no caixa. Pode deixar em branco.</p>
+    <div class="folha-acoes">
+      <button class="botao botao-texto" value="cancelar" formnovalidate>Voltar</button>
+      <button class="botao botao-cheio" value="terminar">Guardar e limpar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Chamar a família -->
+<dialog id="dlg-familia" class="folha">
+  <div class="folha-corpo">
+    <h2>Chamar a família</h2>
+    <p class="folha-nota">Quem abrir este link ou ler o QR code entra na lista, sem criar conta.</p>
+    <div id="qr" class="qr" role="img" aria-label="QR code do convite"></div>
+    <div class="folha-acoes">
+      <button class="botao botao-borda" type="button" id="btn-copiar">Copiar link</button>
+      <button class="botao botao-cheio" type="button" id="btn-compartilhar">Mandar o link</button>
+    </div>
+    <h3>Quem está na lista</h3>
+    <ul id="membros" class="membros"></ul>
+    <h3>Link vazou?</h3>
+    <p class="folha-nota">Gere um link novo e o antigo para de funcionar. Quem já está na lista continua.</p>
+    <button class="botao botao-borda" type="button" id="btn-novo-convite">Gerar link novo</button>
+    <form method="dialog" class="folha-fechar"><button class="botao botao-texto">Fechar</button></form>
+  </div>
+</dialog>
+
+<!-- Ajustes e gastos -->
+<dialog id="dlg-ajustes" class="folha">
+  <div class="folha-corpo">
+    <h2>Gastos no mercado</h2>
+    <div id="gastos"></div>
+
+    <h2>Ajustes</h2>
+    <fieldset class="tema">
+      <legend>Aparência</legend>
+      <label><input type="radio" name="tema" value="sistema"> Igual ao celular</label>
+      <label><input type="radio" name="tema" value="claro"> Clara</label>
+      <label><input type="radio" name="tema" value="escuro"> Escura</label>
+    </fieldset>
+    <p class="folha-nota" id="ajustes-quem"></p>
+    <button class="botao botao-perigo" type="button" id="btn-sair">Sair desta lista</button>
+    <form method="dialog" class="folha-fechar"><button class="botao botao-texto">Fechar</button></form>
+  </div>
+</dialog>
+
+<div id="aviso" class="aviso" role="status" hidden>
+  <span id="aviso-texto"></span>
+  <button id="aviso-acao" type="button" hidden>Desfazer</button>
+</div>
+
+<script src="/vendor/qrcode.js" defer></script>
+</body>
+</html>
