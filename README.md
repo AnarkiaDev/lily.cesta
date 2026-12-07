@@ -11,11 +11,12 @@ Faz parte do ecossistema Lily: https://lily-ecosystem.pages.dev
 - **Compartilha sem conta.** "Chamar a família" mostra um link e um QR code. Quem abrir entra na lista, sem e-mail nem senha. Dá pra tirar alguém e gerar um link novo.
 - **Lembra o preço.** Anote quanto pagou e, na próxima compra, o preço aparece numa etiqueta ao lado do item.
 - **Guarda o gasto do mês.** "Terminei a compra" limpa o carrinho e guarda quanto deu no caixa.
-- **Instala como app** pela tela inicial (PWA). Tema claro e escuro.
+- **Instala como app** pela tela inicial (PWA).
+- **Quatro temas:** Mercado (padrão), NeoBank, Papelaria e Executive. Mercado e NeoBank têm claro e escuro.
 
 ## Como é feito
 
-- `public/`: o app, em HTML, CSS e JavaScript puros, sem etapa de build. Fontes Barlow (OFL) e [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) vêm junto, pra funcionar offline.
+- `public/`: o app, em HTML, CSS e JavaScript puros, sem etapa de build. Fontes Barlow, Manrope, Patrick Hand e Cormorant Garamond (OFL) e [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) vêm junto, pra funcionar offline.
 - `functions/api/`: a API, uma Cloudflare Pages Function.
 - `schema.sql`: o banco (Cloudflare D1).
 
