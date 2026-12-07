@@ -6,5 +6,4 @@ compatibility_date = "2026-05-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "lily-cesta"
-# Trocar pelo id real depois de criar o banco no Cloudflare
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "1ca01e8d-dd09-41e4-b387-59654e47c137"
