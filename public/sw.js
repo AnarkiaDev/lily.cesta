@@ -1,6 +1,6 @@
 // Guarda o app no celular pra abrir sem internet.
 // Ao mudar qualquer arquivo do app, aumente a VERSAO pra todo mundo receber a novidade.
-const VERSAO = "cesta-4";
+const VERSAO = "cesta-5";
 const ARQUIVOS = [
   "/", "/app.css", "/app.js", "/corredores.js", "/vendor/qrcode.js", "/manifest.webmanifest",
   "/icons/icone.svg", "/icons/icone-192.png",

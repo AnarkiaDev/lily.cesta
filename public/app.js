@@ -377,23 +377,14 @@ $("#aviso-acao").addEventListener("click", () => {
 
 // ---------------------------------------------------------------- eventos da lista
 
-function porDaBarra(comPreco) {
-  const inp = $("#entrada");
-  if (!inp.value.trim()) {
-    if (comPreco) avisar("Escreva o item primeiro. Depois toque em R$ pra pôr o preço.");
-    return inp.focus();
-  }
-  const id = adicionar(inp.value);
-  inp.value = "";
-  desenharSugestoes();
-  if (comPreco && id) abrirPreco(id);
-}
 $("#form-add").addEventListener("submit", (ev) => {
   ev.preventDefault();
-  porDaBarra(false);
+  const inp = $("#entrada");
+  if (!inp.value.trim()) return inp.focus();
+  adicionar(inp.value);
+  inp.value = "";
+  desenharSugestoes();
 });
-$("#btn-add-preco").addEventListener("pointerdown", (ev) => ev.preventDefault()); // não fecha o teclado antes da hora
-$("#btn-add-preco").addEventListener("click", () => porDaBarra(true));
 $("#entrada").addEventListener("input", desenharSugestoes);
 $("#entrada").addEventListener("focus", desenharSugestoes);
 $("#entrada").addEventListener("blur", () => setTimeout(desenharSugestoes, 150));
