@@ -209,7 +209,7 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 @media (max-width: 380px) { #btn-familia span { display: none; } #btn-familia { width: 46px; padding: 0; } }
 
 /* ---------- lista ---------- */
-.lista { flex: 1; padding: .25rem 1rem 11rem; overflow-x: clip; }
+.lista { flex: 1; padding: .25rem 1rem 14rem; overflow-x: clip; }
 
 .corredor { margin: 1.1rem 0 0; }
 .placa {
@@ -265,6 +265,8 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
   font: 700 1.05rem/1 var(--placa); font-variant-numeric: tabular-nums;
 }
 .etiqueta small { font: 600 .68rem/1.1 var(--corpo); opacity: .75; }
+/* preço da última compra: ainda não é o de hoje, por isso apagado */
+.etiqueta-antiga { opacity: .55; }
 .etiqueta-vazia {
   background: none; color: var(--tinta-2);
   box-shadow: inset 0 0 0 1.5px var(--linha);
@@ -343,6 +345,27 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
   border: 0; border-radius: 50%; background: var(--pego); color: var(--pego-tinta);
 }
 .add-botao svg { width: 24px; height: 24px; stroke-width: 2.6; }
+.add-preco {
+  flex: none; height: 46px; min-width: 46px; padding: 0 .7rem; display: grid; place-items: center;
+  border: 0; border-radius: 999px; background: var(--etiqueta); color: var(--etiqueta-tinta);
+  font: 700 1.1rem/1 var(--placa);
+}
+
+/* soma da lista, logo acima do campo de digitar */
+.total {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  margin-bottom: .4rem; padding: .45rem .5rem .45rem .9rem;
+  background: var(--gondola); border: 1.5px solid var(--linha); border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+.total[hidden] { display: none; }
+.total span { font-weight: 600; }
+.total small { display: block; font: 500 .8rem/1.2 var(--corpo); color: var(--tinta-2); }
+.total b {
+  padding: .3rem .55rem .25rem; border-radius: 4px;
+  background: var(--etiqueta); color: var(--etiqueta-tinta);
+  font: 700 1.45rem/1 var(--placa); font-variant-numeric: tabular-nums;
+}
 
 /* ---------- folhas (diálogos que sobem de baixo) ---------- */
 .folha {
@@ -466,6 +489,8 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 }
 [data-estilo="neobank"] .add { border-width: 1.5px; box-shadow: 0 10px 30px rgba(91, 33, 182, .12); }
 [data-estilo="neobank"][data-modo="escuro"] .add { box-shadow: none; }
+[data-estilo="neobank"] .add-preco { font: 700 1rem/1 var(--corpo); }
+[data-estilo="neobank"] .total b { border-radius: 8px; font: 700 1.2rem/1 var(--corpo); }
 
 /* Papelaria: folha de caderno, marca-texto torto, tudo pontilhado */
 [data-estilo="papelaria"] .topo { background: var(--fundo-extra), var(--piso); background-attachment: fixed; }
@@ -494,7 +519,10 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 [data-estilo="papelaria"] .botao { border-radius: 10px 14px 10px 16px; }
 [data-estilo="papelaria"] .botao-borda, [data-estilo="papelaria"] .botao-perigo { border-style: dashed; }
 [data-estilo="papelaria"] .add { border-style: dashed; border-radius: 14px; box-shadow: none; background: var(--gondola); }
-[data-estilo="papelaria"] .add-botao { border-radius: 10px; }
+[data-estilo="papelaria"] .add-botao, [data-estilo="papelaria"] .add-preco { border-radius: 10px; }
+[data-estilo="papelaria"] .add-preco, [data-estilo="papelaria"] .total b { font-weight: 400; }
+[data-estilo="papelaria"] .total { border-style: dashed; }
+[data-estilo="papelaria"] .total b { transform: rotate(-1.5deg); }
 [data-estilo="papelaria"] .sugestao { border-style: dashed; }
 [data-estilo="papelaria"] .sugestao::before { border-radius: 50%; }
 [data-estilo="papelaria"] .inicio-form input, [data-estilo="papelaria"] .linha-campos input { border-style: dashed; }
@@ -527,6 +555,8 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 [data-estilo="executive"] .botao-cheio { background: linear-gradient(135deg, #F3DA86, #D4AF37 55%, #A8862A); }
 [data-estilo="executive"] .add { border-radius: 6px; border-width: 1px; box-shadow: none; }
 [data-estilo="executive"] .add-botao { border-radius: 4px; background: linear-gradient(135deg, #F3DA86, #D4AF37 55%, #A8862A); }
+[data-estilo="executive"] .add-preco, [data-estilo="executive"] .total b { border-radius: 4px; background: linear-gradient(135deg, #F3DA86, #D4AF37 55%, #A8862A); }
+[data-estilo="executive"] .total { border-radius: 6px; border-width: 1px; }
 [data-estilo="executive"] .campo-preco { background: linear-gradient(135deg, #F3DA86, #D4AF37 55%, #A8862A); border-radius: 2px; }
 [data-estilo="executive"] .inicio-placas span { background: none; color: var(--c); border: 1px solid var(--c); border-radius: 2px; transform: none; }
 [data-estilo="executive"] .folha { border-top: 1px solid var(--pego); }

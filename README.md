@@ -9,7 +9,8 @@ Faz parte do ecossistema Lily: https://lily-ecosystem.pages.dev
 - **Separa por corredor sozinho.** Escreva `2 leite`, `arroz 5kg` ou `1,5 kg de carne moída` e cada item vai pro corredor certo. Se você mudar o corredor de um item, o app lembra da próxima vez.
 - **Funciona sem internet.** A lista fica guardada no celular. As mudanças esperam numa fila e vão sozinhas quando o sinal volta.
 - **Compartilha sem conta.** "Chamar a família" mostra um link e um QR code. Quem abrir entra na lista, sem e-mail nem senha. Dá pra tirar alguém e gerar um link novo.
-- **Lembra o preço.** Anote quanto pagou e, na próxima compra, o preço aparece numa etiqueta ao lado do item.
+- **Soma a lista.** O botão **R$** do lado do **+** põe o item e já pergunta o preço (em `2 leite`, o preço é de cada um). O total da lista fica sempre à vista em cima do campo de digitar.
+- **Lembra o preço.** Na próxima compra, o preço da última vez aparece numa etiqueta ao lado do item. É só tocar nela pra confirmar.
 - **Guarda o gasto do mês.** "Terminei a compra" limpa o carrinho e guarda quanto deu no caixa.
 - **Instala como app** pela tela inicial (PWA).
 - **Quatro temas:** Mercado (padrão), NeoBank, Papelaria e Executive. Mercado e NeoBank têm claro e escuro.

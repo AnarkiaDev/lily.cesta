@@ -167,18 +167,19 @@ function produtoDe(nome) {
 
 function adicionar(texto) {
   const e = lerEntrada(texto);
-  if (!e) return;
+  if (!e) return null;
   const chaveNome = normalizar(e.nome);
   const ja = todos("item").find((i) => !i.feito && normalizar(i.nome) === chaveNome);
   if (ja) {
     if (e.qtd && e.qtd !== ja.qtd) {
-      mudar("item", ja.id, { ...semId(ja), qtd: e.qtd });
+      mudar("item", ja.id, { ...semId(ja), qtd: e.qtd, ...comQtd(ja, e.qtd) });
       avisar(`${ja.nome} já estava na lista. Mudei a quantidade pra ${e.qtd}.`);
     } else {
       avisar(`${ja.nome} já está na lista.`);
     }
     chegaram.add(ja.id);
-    return confirmarMudancas();
+    confirmarMudancas();
+    return ja.id;
   }
   const prod = produtoDe(e.nome);
   const corredor = prod?.corredor || adivinharCorredor(e.nome);
@@ -192,9 +193,15 @@ function adicionar(texto) {
   });
   chegaram.add(id);
   confirmarMudancas();
+  return id;
 }
 
 const semId = ({ id, ...resto }) => resto;
+
+// "2 leite" → 2 (o preço é de cada um). "arroz 5kg", "1,5 kg" → 1 (o preço é do pacote/peso).
+const fator = (qtd) => (/^\d+$/.test(qtd || "") ? Math.max(1, parseInt(qtd, 10)) : 1);
+// preço da linha = preço de cada × quantidade
+const comQtd = (it, qtd) => (it.precoUn != null ? { precoUn: it.precoUn, preco: Math.round(it.precoUn * fator(qtd) * 100) / 100 } : {});
 
 function marcar(id) {
   const it = um("item", id);
@@ -245,13 +252,14 @@ function desenhar() {
   const linha = (i) => {
     const prod = produtoDe(i.nome);
     const quem = variasPessoas && i.por && i.por !== E.conta.membroId ? nomeDe(i.por) : "";
-    let etiqueta = "";
-    if (i.feito) {
-      etiqueta = i.preco != null
-        ? `<button class="etiqueta" data-acao="preco" aria-label="Preço pago: ${real(i.preco)}. Mudar">${real(i.preco)}</button>`
-        : `<button class="etiqueta etiqueta-vazia" data-acao="preco">+ preço</button>`;
-    } else if (prod?.ultimoPreco != null) {
-      etiqueta = `<span class="etiqueta" title="Preço da última compra">${real(prod.ultimoPreco)}<small>da última vez</small></span>`;
+    let etiqueta;
+    if (i.preco != null) {
+      const vezes = i.precoUn != null && fator(i.qtd) > 1 ? `<small>${fator(i.qtd)} × ${real(i.precoUn)}</small>` : "";
+      etiqueta = `<button class="etiqueta" data-acao="preco" aria-label="Preço: ${real(i.preco)}. Mudar">${real(i.preco)}${vezes}</button>`;
+    } else if (!i.feito && prod?.ultimoPreco != null) {
+      etiqueta = `<button class="etiqueta etiqueta-antiga" data-acao="preco" aria-label="Da última vez custou ${real(prod.ultimoPreco)}. Pôr o preço de hoje">${real(prod.ultimoPreco)}<small>da última vez</small></button>`;
+    } else {
+      etiqueta = `<button class="etiqueta etiqueta-vazia" data-acao="preco">+ preço</button>`;
     }
     const classes = ["item", i.feito ? "pego" : "", chegaram.has(i.id) ? "chegou" : ""].join(" ");
     return `<li class="${classes}" data-id="${esc(i.id)}" style="--c: var(--c-${esc(i.corredor)})">
@@ -298,8 +306,20 @@ function desenhar() {
 
   $("#lista").innerHTML = html;
   chegaram.clear();
+  desenharTotal(itens);
   desenharSugestoes();
   mostrarStatus(estadoRede);
+}
+
+function desenharTotal(itens) {
+  const comPreco = itens.filter((i) => i.preco != null);
+  const caixa = $("#total");
+  caixa.hidden = !comPreco.length;
+  if (!comPreco.length) return;
+  const soma = comPreco.reduce((s, i) => s + i.preco, 0);
+  const sem = itens.length - comPreco.length;
+  $("#total-valor").textContent = real(soma);
+  $("#total-nota").textContent = sem ? `${sem === 1 ? "1 item" : `${sem} itens`} sem preço` : "todos com preço";
 }
 
 function desenharSugestoes() {
@@ -357,14 +377,23 @@ $("#aviso-acao").addEventListener("click", () => {
 
 // ---------------------------------------------------------------- eventos da lista
 
-$("#form-add").addEventListener("submit", (ev) => {
-  ev.preventDefault();
+function porDaBarra(comPreco) {
   const inp = $("#entrada");
-  if (!inp.value.trim()) return inp.focus();
-  adicionar(inp.value);
+  if (!inp.value.trim()) {
+    if (comPreco) avisar("Escreva o item primeiro. Depois toque em R$ pra pôr o preço.");
+    return inp.focus();
+  }
+  const id = adicionar(inp.value);
   inp.value = "";
   desenharSugestoes();
+  if (comPreco && id) abrirPreco(id);
+}
+$("#form-add").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  porDaBarra(false);
 });
+$("#btn-add-preco").addEventListener("pointerdown", (ev) => ev.preventDefault()); // não fecha o teclado antes da hora
+$("#btn-add-preco").addEventListener("click", () => porDaBarra(true));
 $("#entrada").addEventListener("input", desenharSugestoes);
 $("#entrada").addEventListener("focus", desenharSugestoes);
 $("#entrada").addEventListener("blur", () => setTimeout(desenharSugestoes, 150));
@@ -413,7 +442,8 @@ $("#dlg-item").addEventListener("close", () => {
   const f = $("#form-item");
   const nome = f.nome.value.trim() || it.nome;
   const corredor = f.corredor.value || it.corredor;
-  mudar("item", it.id, { ...semId(it), nome, qtd: f.qtd.value.trim(), corredor });
+  const qtd = f.qtd.value.trim();
+  mudar("item", it.id, { ...semId(it), nome, qtd, corredor, ...comQtd(it, qtd) });
   // aprende: da próxima vez esse produto já vai pro corredor escolhido
   const prod = produtoDe(nome);
   if (!prod || prod.corredor !== corredor || prod.nome !== nome) {
@@ -438,21 +468,48 @@ function abrirPreco(id) {
   const it = um("item", id);
   if (!it) return;
   editando = id;
-  $("#preco-titulo").textContent = `Quanto custou ${it.qtd ? `${it.qtd} ` : ""}${it.nome}?`;
-  $("#form-preco").preco.value = mostrarReais(it.preco);
+  const n = fator(it.qtd);
+  const verbo = it.feito ? "custou" : "custa";
+  $("#preco-titulo").textContent = n > 1 ? `Quanto ${verbo} cada ${it.nome}?` : `Quanto ${verbo} ${it.qtd ? `${it.qtd} ` : ""}${it.nome}?`;
+  const ultimo = produtoDe(it.nome)?.ultimoPreco;
+  const atual = it.precoUn ?? (it.preco != null ? it.preco / n : null);
+  $("#form-preco").preco.value = mostrarReais(atual ?? ultimo ?? null);
+  $("#preco-nota").textContent = atual == null && ultimo != null
+    ? "Esse é o preço da última vez. Mude se estiver diferente."
+    : "Entra na soma da lista e aparece do lado do item na próxima compra.";
+  mostrarContaPreco();
   $("#dlg-preco").showModal();
+  const inp = $("#form-preco").preco;
+  inp.focus();
+  inp.select();
 }
+function mostrarContaPreco() {
+  const it = editando && um("item", editando);
+  const n = it ? fator(it.qtd) : 1;
+  const v = lerReais($("#form-preco").preco.value);
+  const p = $("#preco-conta");
+  p.hidden = n <= 1;
+  p.textContent = n > 1 ? `${n} × ${v != null ? real(v) : "R$ 0,00"} = ${real(Math.round((v || 0) * n * 100) / 100)}` : "";
+}
+$("#form-preco").preco.addEventListener("input", mostrarContaPreco);
+// Enter / "concluído" no teclado guarda (sem isso o form usaria o primeiro botão, "Agora não")
+const enterFecha = (inp, dlg, valor) => inp.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") { ev.preventDefault(); dlg.close(valor); }
+});
+enterFecha($("#form-preco").preco, $("#dlg-preco"), "guardar");
+enterFecha($("#form-terminar").total, $("#dlg-terminar"), "terminar");
 $("#dlg-preco").addEventListener("close", () => {
   const d = $("#dlg-preco");
   const it = editando && um("item", editando);
   if (d.returnValue !== "guardar" || !it) return;
   d.returnValue = "";
-  const preco = lerReais($("#form-preco").preco.value);
-  mudar("item", it.id, { ...semId(it), preco });
-  if (preco != null) {
+  const precoUn = lerReais($("#form-preco").preco.value);
+  const preco = precoUn == null ? null : Math.round(precoUn * fator(it.qtd) * 100) / 100;
+  mudar("item", it.id, { ...semId(it), preco, precoUn });
+  if (precoUn != null) {
     const prod = produtoDe(it.nome);
     mudar("produto", normalizar(it.nome), {
-      nome: prod?.nome || it.nome, corredor: prod?.corredor || it.corredor, vezes: prod?.vezes || 1, ultimoPreco: preco,
+      nome: prod?.nome || it.nome, corredor: prod?.corredor || it.corredor, vezes: prod?.vezes || 1, ultimoPreco: precoUn,
     });
   }
   confirmarMudancas();

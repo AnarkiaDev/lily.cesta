@@ -83,10 +83,15 @@
   <main id="lista" class="lista" aria-live="polite"></main>
 
   <footer class="barra">
+    <div id="total" class="total" role="status" hidden>
+      <span>Total da lista<small id="total-nota"></small></span>
+      <b id="total-valor"></b>
+    </div>
     <div id="sugestoes" class="sugestoes" aria-label="Sugestões"></div>
     <form id="form-add" class="add" autocomplete="off">
       <label class="sr" for="entrada">O que está faltando?</label>
       <input id="entrada" name="entrada" placeholder="O que está faltando? Ex.: 2 leite" enterkeyhint="done" maxlength="60" autocapitalize="sentences">
+      <button class="add-preco" type="button" id="btn-add-preco" aria-label="Pôr na lista com preço">R$</button>
       <button class="add-botao" type="submit" aria-label="Pôr na lista">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       </button>
@@ -117,11 +122,12 @@
 <dialog id="dlg-preco" class="folha">
   <form method="dialog" id="form-preco">
     <h2 id="preco-titulo">Quanto custou?</h2>
-    <p class="folha-nota">Na próxima vez esse preço aparece do lado do item.</p>
+    <p class="folha-nota" id="preco-nota"></p>
     <label class="campo-preco">
       <span aria-hidden="true">R$</span>
-      <input name="preco" inputmode="decimal" placeholder="0,00" aria-label="Preço em reais">
+      <input name="preco" inputmode="decimal" enterkeyhint="done" placeholder="0,00" aria-label="Preço em reais">
     </label>
+    <p class="folha-dica" id="preco-conta" hidden></p>
     <div class="folha-acoes">
       <button class="botao botao-texto" value="cancelar" formnovalidate>Agora não</button>
       <button class="botao botao-cheio" value="guardar">Guardar preço</button>
