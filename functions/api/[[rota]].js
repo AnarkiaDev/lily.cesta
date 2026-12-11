@@ -5,22 +5,28 @@
 //   POST   /api/sync           manda mudanças e recebe as dos outros
 //   POST   /api/convite        gera um convite novo (o antigo para de valer)
 //   DELETE /api/membros/:id    tira alguém da lista (ou a própria pessoa sai)
+//   GET    /api/push           chave pública pros avisos no celular
+//   POST   /api/push           liga os avisos neste celular
+//   DELETE /api/push           desliga os avisos neste celular
 //
 // Quem já entrou se identifica com "Authorization: Bearer <token>".
 // O servidor guarda só o hash (SHA-256) do token de cada pessoa. O convite fica
 // guardado como está, porque todo mundo da lista precisa conseguir mostrá-lo.
+
+import { enviar } from "../../lib/push.js";
 
 const TIPOS = new Set(["item", "produto", "compra"]);
 const MAX_CORPO = 256 * 1024;
 const MAX_DADOS = 4 * 1024;
 const MAX_MUDANCAS = 500;
 
-export async function onRequest({ request, env, params }) {
+export async function onRequest({ request, env, params, waitUntil }) {
   const rota = (params.rota || []).join("/");
   try {
     if (request.method === "POST" && rota === "listas") return await criarLista(request, env);
     if (request.method === "POST" && rota === "entrar") return await entrar(request, env);
-    if (request.method === "POST" && rota === "sync") return await sync(request, env);
+    if (request.method === "POST" && rota === "sync") return await sync(request, env, waitUntil);
+    if (rota === "push") return await push(request, env);
     if (request.method === "POST" && rota === "convite") return await novoConvite(request, env);
     if (request.method === "DELETE" && rota.startsWith("membros/")) return await removerMembro(request, env, rota.slice(8));
     return erro(404, "Endereço da API não existe.");
@@ -129,12 +135,85 @@ async function novoConvite(request, env) {
 
 async function removerMembro(request, env, id) {
   const eu = await autenticar(request, env);
-  const r = await env.DB.prepare("DELETE FROM membros WHERE id = ? AND lista_id = ?").bind(id, eu.lista_id).run();
+  const [r] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM membros WHERE id = ? AND lista_id = ?").bind(id, eu.lista_id),
+    env.DB.prepare("DELETE FROM inscricoes WHERE membro_id = ? AND lista_id = ?").bind(id, eu.lista_id),
+  ]);
   if (!r.meta.changes) throw new ErroHttp(404, "Essa pessoa já não está na lista.");
   return json({ ok: true });
 }
 
-async function sync(request, env) {
+// ---------------------------------------------------------------- avisos no celular
+
+async function push(request, env) {
+  if (request.method === "GET") return json({ chave: env.VAPID_PUBLIC || null });
+  const eu = await autenticar(request, env);
+  const corpo = await lerCorpo(request);
+  const endpoint = String(corpo.endpoint || "");
+  if (!/^https:\/\/[^\s]{10,900}$/.test(endpoint) && !(env.PUSH_TESTE && endpoint.startsWith("http://127.0.0.1:"))) {
+    throw new ErroHttp(400, "Inscrição inválida.");
+  }
+  if (request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM inscricoes WHERE endpoint = ? AND membro_id = ?").bind(endpoint, eu.id).run();
+    return json({ ok: true });
+  }
+  if (request.method !== "POST") throw new ErroHttp(405, "Método não aceito.");
+  const p256dh = String(corpo.keys?.p256dh || "");
+  const auth = String(corpo.keys?.auth || "");
+  if (!/^[\w-]{80,100}$/.test(p256dh) || !/^[\w-]{16,32}$/.test(auth)) throw new ErroHttp(400, "Inscrição inválida.");
+  await env.DB.prepare(
+    `INSERT INTO inscricoes (endpoint, membro_id, lista_id, p256dh, auth, criada) VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT (endpoint) DO UPDATE SET membro_id = excluded.membro_id, lista_id = excluded.lista_id,
+       p256dh = excluded.p256dh, auth = excluded.auth`
+  ).bind(endpoint, eu.id, eu.lista_id, p256dh, auth, Date.now()).run();
+  return json({ ok: true });
+}
+
+// Compara o que chegou com o que estava no banco e diz, em palavras, o que a pessoa fez.
+function resumir(mudancas, antes) {
+  const r = { pos: [], tirou: [], mudou: [], pegou: [], compra: null };
+  for (const m of mudancas) {
+    if (m.tipo === "compra" && !m.apagado && !antes.has(`compra:${m.id}`)) {
+      r.compra = { total: Number.isFinite(m.dados?.total) ? m.dados.total : null };
+      continue;
+    }
+    if (m.tipo !== "item") continue;
+    const a = antes.get(`item:${m.id}`);
+    if (a && a.atualizado >= m.atualizado) continue;  // mudança velha, não valeu
+    const nome = String(m.dados?.nome || "").slice(0, 40);
+    if (!nome) continue;
+    const vivoAntes = a && !a.apagado;
+    if (!vivoAntes && !m.apagado) r.pos.push(nome);
+    else if (vivoAntes && m.apagado) r.tirou.push(nome);
+    else if (vivoAntes) {
+      const d = a.dados;
+      if (!d.feito && m.dados.feito) r.pegou.push(nome);
+      else if (["nome", "qtd", "corredor", "preco", "feito"].some((c) => (d[c] ?? null) !== (m.dados[c] ?? null))) r.mudou.push(nome);
+    }
+  }
+  if (r.compra) r.tirou = [];  // os itens do carrinho saem junto com a compra terminada
+  const algo = r.compra || r.pos.length || r.tirou.length || r.mudou.length || r.pegou.length;
+  return algo ? r : null;
+}
+
+async function avisarOutros(env, eu, nomeLista, resumo) {
+  const { results } = await env.DB.prepare(
+    "SELECT endpoint, p256dh, auth FROM inscricoes WHERE lista_id = ? AND membro_id != ?"
+  ).bind(eu.lista_id, eu.id).all();
+  if (!results.length || !env.VAPID_PRIVATE) return;
+  const dados = { lista: eu.lista_id, nomeLista, quem: eu.nome, ...resumo };
+  const sumiram = [];
+  await Promise.all(results.map(async (i) => {
+    try { if ((await enviar(i, dados, env)) === "sumiu") sumiram.push(i.endpoint); } catch (e) { console.error("push", e); }
+  }));
+  if (sumiram.length) {
+    await env.DB.batch(sumiram.map((e) => env.DB.prepare("DELETE FROM inscricoes WHERE endpoint = ?").bind(e)));
+  }
+}
+
+// ---------------------------------------------------------------- sincronizar
+
+async function sync(request, env, waitUntil) {
   const eu = await autenticar(request, env);
   const corpo = await lerCorpo(request);
   const desde = Number.isSafeInteger(corpo.desde) && corpo.desde > 0 ? corpo.desde : 0;
@@ -144,6 +223,17 @@ async function sync(request, env) {
   const db = env.DB;
   const lista = eu.lista_id;
   const stmts = [];
+
+  // Como estavam os itens antes, pra saber o que avisar pros outros
+  const antes = new Map();
+  const ids = mudancas.filter((m) => m?.tipo === "item" || m?.tipo === "compra").map((m) => `${m.tipo}:${m.id}`);
+  if (ids.length) {
+    const { results } = await db.prepare(
+      `SELECT tipo, id, dados, atualizado, apagado FROM linhas
+       WHERE lista_id = ? AND tipo || ':' || id IN (SELECT value FROM json_each(?))`
+    ).bind(lista, JSON.stringify(ids)).all();
+    for (const l of results) antes.set(`${l.tipo}:${l.id}`, { dados: JSON.parse(l.dados), atualizado: l.atualizado, apagado: !!l.apagado });
+  }
 
   if (mudancas.length) {
     stmts.push(db.prepare("UPDATE listas SET rev = rev + 1 WHERE id = ?").bind(lista));
@@ -183,6 +273,8 @@ async function sync(request, env) {
     tipo: l.tipo, id: l.id, dados: JSON.parse(l.dados), atualizado: l.atualizado, apagado: !!l.apagado,
   }));
   const info = res[n - 2].results[0];
+  const resumo = mudancas.length ? resumir(mudancas, antes) : null;
+  if (resumo) waitUntil(avisarOutros(env, eu, info.nome, resumo).catch((e) => console.error("push", e)));
   return json({
     cursor: info.rev,
     nomeLista: info.nome,

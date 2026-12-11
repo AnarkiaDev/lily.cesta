@@ -30,3 +30,14 @@ CREATE TABLE IF NOT EXISTS linhas (
   PRIMARY KEY (lista_id, tipo, id)
 );
 CREATE INDEX IF NOT EXISTS linhas_rev ON linhas(lista_id, rev);
+
+-- Celulares que querem aviso quando alguém mexe na lista (Web Push)
+CREATE TABLE IF NOT EXISTS inscricoes (
+  endpoint    TEXT PRIMARY KEY,
+  membro_id   TEXT NOT NULL,
+  lista_id    TEXT NOT NULL,
+  p256dh      TEXT NOT NULL,
+  auth        TEXT NOT NULL,
+  criada      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS inscricoes_lista ON inscricoes(lista_id);

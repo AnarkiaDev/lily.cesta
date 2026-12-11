@@ -80,6 +80,14 @@
     </button>
   </header>
 
+  <div id="cartao-avisos" class="cartao-avisos" hidden>
+    <p><b>Quer saber quando alguém mexer na lista?</b> O celular avisa quando alguém da família põe, tira ou pega um item.</p>
+    <div class="cartao-acoes">
+      <button class="botao botao-texto" type="button" id="btn-avisos-depois">Agora não</button>
+      <button class="botao botao-cheio" type="button" id="btn-avisos-ligar">Ligar avisos</button>
+    </div>
+  </div>
+
   <main id="lista" class="lista" aria-live="polite"></main>
 
   <footer class="barra">
@@ -199,6 +207,10 @@
       <label><input type="radio" name="tema" value="escuro"> Escuro</label>
     </fieldset>
     <p class="modo-nota" id="modo-nota" hidden></p>
+    <h3>Avisos no celular</h3>
+    <p class="folha-nota" id="avisos-nota"></p>
+    <button class="botao botao-borda" type="button" id="btn-avisos" hidden>Ligar avisos</button>
+
     <p class="folha-nota" id="ajustes-quem"></p>
     <button class="botao botao-perigo" type="button" id="btn-sair">Sair desta lista</button>
     <form method="dialog" class="folha-fechar"><button class="botao botao-texto">Fechar</button></form>

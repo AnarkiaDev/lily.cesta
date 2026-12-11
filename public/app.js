@@ -24,7 +24,7 @@ const mesAno = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric"
 let E = carregar();
 
 function vazio() {
-  return { conta: null, nomeLista: "", convite: "", membros: [], cursor: 0, linhas: {}, pendentes: [], tema: "sistema", estilo: "mercado" };
+  return { conta: null, nomeLista: "", convite: "", membros: [], cursor: 0, linhas: {}, pendentes: [], tema: "sistema", estilo: "mercado", avisos: false, avisosDispensado: false };
 }
 
 function carregar() {
@@ -146,6 +146,7 @@ function mostrarStatus(estado) {
 
 function perdeuAcesso(msg) {
   const nome = E.conta?.nome;
+  if (E.avisos) desligarAvisos(false);
   E = { ...vazio(), tema: E.tema, estilo: E.estilo };
   salvar();
   iniciar();
@@ -154,8 +155,17 @@ function perdeuAcesso(msg) {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") { espera = INTERVALO; agendarSync(0); }
+  if (document.visibilityState === "visible") { espera = INTERVALO; agendarSync(0); limparNotificacoes(); }
 });
+
+// Abriu o app: os avisos da lista já estão vistos
+async function limparNotificacoes() {
+  if (!E.conta || !("serviceWorker" in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    (await reg?.getNotifications({ tag: `lista-${E.conta.listaId}` }))?.forEach((n) => n.close());
+  } catch { /* sem suporte */ }
+}
 addEventListener("online", () => { espera = INTERVALO; agendarSync(0); });
 addEventListener("offline", () => mostrarStatus("offline"));
 
@@ -307,6 +317,7 @@ function desenhar() {
   $("#lista").innerHTML = html;
   chegaram.clear();
   desenharTotal(itens);
+  mostrarCartaoAvisos();
   desenharSugestoes();
   mostrarStatus(estadoRede);
 }
@@ -527,6 +538,112 @@ $("#dlg-terminar").addEventListener("close", () => {
   avisar(total ? `Compra de ${real(total)} guardada.` : "Compra guardada. A lista está limpa.");
 });
 
+// ---------------------------------------------------------------- avisos no celular (push)
+
+const temPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const iphoneSemInstalar = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
+
+const deB64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+async function inscricaoAtual() {
+  if (!temPush) return null;
+  const reg = await navigator.serviceWorker.ready;
+  return reg.pushManager.getSubscription();
+}
+
+async function ligarAvisos() {
+  if (!temPush) return avisar(iphoneSemInstalar ? "No iPhone, instale o app na tela de início primeiro." : "Este navegador não tem avisos.");
+  const permissao = await Notification.requestPermission();
+  if (permissao !== "granted") {
+    desenharAvisos();
+    return avisar("O celular não deixou. Libere as notificações deste site nas configurações do navegador.");
+  }
+  try {
+    await inscrever();
+    E.avisos = true;
+    salvar();
+    avisar("Pronto. Quando alguém mexer na lista, este celular avisa.");
+  } catch (e) {
+    if (e instanceof SemAcesso) return perdeuAcesso(e.message);
+    avisar(e instanceof TypeError ? "Precisa de internet pra ligar os avisos." : "Não deu pra ligar os avisos agora. Tente de novo.");
+  }
+  desenharAvisos();
+  mostrarCartaoAvisos();
+}
+
+// Pede a inscrição ao navegador (ou reaproveita a que já existe) e manda pro servidor
+async function inscrever() {
+  const { chave } = await api("push", null, "GET");
+  if (!chave) throw new Error("Servidor sem chave de avisos.");
+  const reg = await navigator.serviceWorker.ready;
+  let insc = await reg.pushManager.getSubscription();
+  const chaveAtual = insc?.options?.applicationServerKey;
+  if (insc && chaveAtual && btoa(String.fromCharCode(...new Uint8Array(chaveAtual))) !== btoa(String.fromCharCode(...deB64url(chave)))) {
+    await insc.unsubscribe();
+    insc = null;
+  }
+  insc ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: deB64url(chave) });
+  await api("push", insc.toJSON());
+}
+
+async function desligarAvisos(avisarServidor = true) {
+  E.avisos = false;
+  salvar();
+  try {
+    const insc = await inscricaoAtual();
+    if (insc) {
+      if (avisarServidor) await api("push", { endpoint: insc.endpoint }, "DELETE").catch(() => {});
+      await insc.unsubscribe();
+    }
+  } catch { /* sem service worker: nada pra desligar */ }
+  desenharAvisos();
+}
+
+// Ao abrir o app, confere se a inscrição continua de pé (o navegador às vezes troca)
+async function conferirAvisos() {
+  if (!E.avisos || !temPush || !E.conta) return;
+  if (Notification.permission !== "granted") return desligarAvisos(false);
+  try { await inscrever(); } catch { /* tenta de novo na próxima vez */ }
+}
+
+function mostrarCartaoAvisos() {
+  $("#cartao-avisos").hidden = !(temPush && E.conta && !E.avisos && !E.avisosDispensado
+    && Notification.permission === "default" && E.membros.length > 1);
+}
+
+function desenharAvisos() {
+  const nota = $("#avisos-nota");
+  const botao = $("#btn-avisos");
+  botao.hidden = false;
+  if (!temPush) {
+    botao.hidden = true;
+    nota.textContent = iphoneSemInstalar
+      ? "No iPhone, os avisos só funcionam com o app instalado: toque em Compartilhar e depois em Adicionar à Tela de Início."
+      : "Este navegador não tem avisos. No Chrome ou no Firefox eles funcionam.";
+  } else if (Notification.permission === "denied") {
+    botao.hidden = true;
+    nota.textContent = "As notificações deste site estão bloqueadas. Libere nas configurações do navegador e volte aqui.";
+  } else if (E.avisos) {
+    nota.textContent = "Ligados. Este celular avisa quando alguém da família mexe na lista.";
+    botao.textContent = "Desligar avisos";
+  } else {
+    nota.textContent = "Desligados. Ligue pra saber quando alguém da família põe, tira ou pega um item.";
+    botao.textContent = "Ligar avisos";
+  }
+}
+
+$("#btn-avisos").addEventListener("click", () => (E.avisos ? desligarAvisos() : ligarAvisos()));
+$("#btn-avisos-ligar").addEventListener("click", ligarAvisos);
+$("#btn-avisos-depois").addEventListener("click", () => {
+  E.avisosDispensado = true;
+  salvar();
+  mostrarCartaoAvisos();
+  avisar("Tudo bem. Dá pra ligar depois nos Ajustes (os três pontinhos).");
+});
+navigator.serviceWorker?.addEventListener("message", (ev) => {
+  if (ev.data?.tipo === "sincronizar") agendarSync(0);
+});
+
 // ---------------------------------------------------------------- família
 
 function linkConvite() {
@@ -618,6 +735,7 @@ $("#btn-menu").addEventListener("click", () => {
   document.querySelectorAll('input[name="tema"]').forEach((r) => (r.checked = r.value === E.tema));
   document.querySelectorAll('input[name="estilo"]').forEach((r) => (r.checked = r.value === (E.estilo || "mercado")));
   mostrarCampoModo();
+  desenharAvisos();
   $("#ajustes-quem").textContent = `Você está na lista "${E.nomeLista}" como ${E.conta.nome}.`;
   $("#dlg-ajustes").showModal();
 });
@@ -640,6 +758,7 @@ function mostrarCampoModo() {
 }
 $("#btn-sair").addEventListener("click", async () => {
   if (!confirm("Sair desta lista? Ela some deste celular. Pra voltar, você vai precisar de um link de alguém da lista.")) return;
+  await desligarAvisos(false);
   try { await api(`membros/${encodeURIComponent(E.conta.membroId)}`, null, "DELETE"); } catch { /* sem internet: sai só daqui */ }
   $("#dlg-ajustes").close();
   E = { ...vazio(), tema: E.tema, estilo: E.estilo };
@@ -722,6 +841,8 @@ function iniciar() {
   }
   desenhar();
   agendarSync(0);
+  conferirAvisos();
+  limparNotificacoes();
 }
 
 addEventListener("hashchange", iniciar);
