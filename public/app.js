@@ -372,10 +372,11 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", aplicarTem
 
 let timerAviso = 0;
 let acaoAviso = null;
-function avisar(texto, desfazer) {
+function avisar(texto, desfazer, rotulo = "Desfazer") {
   $("#aviso-texto").textContent = texto;
   acaoAviso = desfazer || null;
   $("#aviso-acao").hidden = !desfazer;
+  $("#aviso-acao").textContent = rotulo;
   $("#aviso").hidden = false;
   clearTimeout(timerAviso);
   timerAviso = setTimeout(() => ($("#aviso").hidden = true), desfazer ? 5000 : 2600);
@@ -846,7 +847,23 @@ function iniciar() {
 }
 
 addEventListener("hashchange", iniciar);
+// ---------------------------------------------------------------- apoio
+// Depois de umas 15 aberturas, um aviso só, uma única vez, convidando a apoiar.
+// Fica fora do estado da lista (E) pra não sumir quando a pessoa sai de uma lista.
+const APOIO = "https://lily-ecosystem.pages.dev/apoiar";
+function talvezLembrarApoio() {
+  try {
+    if (localStorage.getItem("lily-apoio-lembrado")) return;
+    const n = Number(localStorage.getItem("lily-aberturas") || 0) + 1;
+    localStorage.setItem("lily-aberturas", String(n));
+    if (n < 15) return;
+    localStorage.setItem("lily-apoio-lembrado", "1");
+    setTimeout(() => avisar("A cesta é feita por uma pessoa só. Curtiu?", () => open(APOIO, "_blank", "noopener"), "☕ Apoiar"), 4000);
+  } catch { /* sem localStorage: deixa quieto */ }
+}
+
 iniciar();
+if (E.conta) talvezLembrarApoio();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
